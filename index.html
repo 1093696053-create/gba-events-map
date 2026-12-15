@@ -1,0 +1,655 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>粤港澳大湾区活动地图</title>
+<meta name="description" content="珠海、澳门、深圳、广州、香港等大湾区城市的近期活动收录站，每日更新。">
+<script async src="https://cdn.jsdelivr.net/npm/@tencent-ai/workbuddy-analytics@latest/lib/analytics.global.js"></script>
+<style>
+:root{
+  --bg:#f6f6f4; --card:#fff; --fg:#1b1b1a; --muted:#6c6c68; --faint:#9a9a95;
+  --border:#e3e3df; --chip:#f0f0ec;
+  --urgent:#c93a2b; --urgent-bg:#fdf1ef;
+  --soon:#1d8a4b; --soon-bg:#eef7f1; --soon-ring:rgba(29,138,75,.13);
+  --ongoing:#a86c14; --ongoing-bg:#fbf4e8;
+  --later:#2460a8; --later-bg:#eef3f9;
+  --closed:#8a8a85; --closed-bg:#f1f1ee;
+  --accent:#1b1b1a;
+  --r:12px;
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html{-webkit-text-size-adjust:100%}
+body{
+  margin:0;background:var(--bg);color:var(--fg);overflow-x:hidden;
+  font:15px/1.6 -apple-system,BlinkMacSystemFont,"PingFang SC","Hiragino Sans GB","Microsoft YaHei",sans-serif;
+  padding-bottom:env(safe-area-inset-bottom);
+}
+a{color:inherit}
+button{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:pointer}
+.wrap{max-width:1100px;margin:0 auto;padding:0 16px}
+
+/* 顶部 */
+header{background:var(--card);border-bottom:1px solid var(--border);position:sticky;top:0;z-index:20}
+.hd{display:flex;align-items:center;gap:12px;padding:12px 0}
+.hd h1{font-size:17px;font-weight:600;margin:0;letter-spacing:.2px;white-space:nowrap;min-width:0;overflow:hidden;text-overflow:ellipsis}
+.hd .sp{flex:1}
+.upd{font-size:12px;color:var(--faint);white-space:nowrap}
+.fav-btn{display:flex;align-items:center;gap:6px;padding:7px 12px;border:1px solid var(--border);border-radius:999px;font-size:13px;white-space:nowrap}
+.fav-btn b{font-weight:600}
+.fav-btn.on{background:var(--accent);color:#fff;border-color:var(--accent)}
+
+.highlight{background:var(--card);border-bottom:1px solid var(--border)}
+.highlight p{margin:0;padding:12px 0;font-size:14px;line-height:1.65}
+
+/* 搜索与筛选 */
+.controls{background:var(--card);border-bottom:1px solid var(--border);padding:12px 0 4px}
+.search{position:relative;margin-bottom:10px}
+.search input{width:100%;padding:10px 36px 10px 12px;border:1px solid var(--border);border-radius:10px;font-size:15px;background:var(--bg);outline:none}
+.search input:focus{border-color:var(--accent);background:#fff}
+.search .clr{position:absolute;right:8px;top:50%;transform:translateY(-50%);width:26px;height:26px;color:var(--faint);font-size:18px;display:none}
+.search.has .clr{display:block}
+.frow{display:flex;align-items:flex-start;gap:10px;margin-bottom:8px;min-width:0}
+.frow .lab{flex:none;width:44px;font-size:12px;color:var(--faint);padding-top:6px}
+.chips{flex:1 1 0;min-width:0;display:flex;gap:6px;overflow-x:auto;scrollbar-width:none;padding-bottom:4px}
+.chips::-webkit-scrollbar{display:none}
+.chip{flex:none;padding:5px 11px;border:1px solid var(--border);border-radius:999px;font-size:13px;background:var(--card);white-space:nowrap;transition:background .12s}
+.chip .n{color:var(--faint);margin-left:4px;font-size:12px}
+.chip.on{background:var(--accent);color:#fff;border-color:var(--accent)}
+.chip.on .n{color:rgba(255,255,255,.7)}
+.chip[disabled]{opacity:.35;pointer-events:none}
+.toggles{display:flex;flex-wrap:wrap;gap:6px;align-items:center;padding:2px 0 10px}
+.tg{padding:5px 11px;border:1px solid var(--border);border-radius:999px;font-size:13px;background:var(--card)}
+.tg.on{background:var(--accent);color:#fff;border-color:var(--accent)}
+.sort{margin-left:auto;display:flex;gap:4px;align-items:center;font-size:13px;color:var(--faint)}
+.sort button{padding:5px 9px;border-radius:8px}
+.sort button.on{background:var(--chip);color:var(--fg)}
+
+/* 结果 */
+.result{padding:16px 0 8px;font-size:13px;color:var(--muted);display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.result button{color:var(--later);text-decoration:underline}
+.group{margin:22px 0 10px;display:flex;align-items:baseline;gap:10px}
+.group h2{font-size:15px;font-weight:600;margin:0}
+.group span{font-size:12px;color:var(--faint)}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(300px,100%),1fr));gap:12px}
+
+/* 卡片 */
+.card{background:var(--card);border:1px solid var(--border);border-radius:var(--r);padding:14px;display:flex;flex-direction:column;gap:8px;position:relative;min-width:0}
+.card.s-urgent{border-left:3px solid var(--urgent)}
+.card.s-soon{border-color:var(--soon);box-shadow:0 0 0 3px var(--soon-ring)}
+.card.s-closed{background:var(--closed-bg)}
+.st{display:flex;align-items:center;gap:7px;font-size:12px;font-weight:600;min-width:0}
+.st .dot{width:7px;height:7px;border-radius:50%;flex:none}
+.s-urgent .st{color:var(--urgent)} .s-urgent .dot{background:var(--urgent)}
+.s-soon .st{color:var(--soon)} .s-soon .dot{background:var(--soon)}
+.s-ongoing .st{color:var(--ongoing)} .s-ongoing .dot{background:var(--ongoing)}
+.s-later .st{color:var(--later)} .s-later .dot{background:var(--later)}
+.s-closed .st{color:var(--closed)} .s-closed .dot{background:var(--closed)}
+.st .nat{margin-left:auto;font-weight:400;color:var(--muted);font-size:12px;flex:none}
+.card h3{font-size:15px;font-weight:600;margin:0;line-height:1.45;overflow-wrap:anywhere}
+.meta{font-size:13px;color:var(--muted);line-height:1.7;overflow-wrap:anywhere}
+.meta .dt{color:var(--fg)}
+.meta .sep{color:var(--border);margin:0 5px}
+.meta .city{display:inline-block;font-size:11.5px;font-weight:500;color:var(--fg);background:var(--chip);padding:1px 6px;border-radius:5px;margin-right:6px;vertical-align:1px}
+.dl{font-size:12.5px;color:var(--fg);background:var(--chip);padding:3px 8px;border-radius:6px;align-self:flex-start}
+.tags{display:flex;flex-wrap:wrap;gap:5px}
+.tag{font-size:11.5px;padding:2px 7px;border-radius:5px;background:var(--chip);color:var(--muted)}
+.tag.th{background:var(--soon-bg);color:var(--soon)}
+.tag.hi{background:var(--urgent-bg);color:var(--urgent)}
+.prog{height:3px;background:var(--chip);border-radius:2px;overflow:hidden}
+.prog i{display:block;height:100%;background:var(--ongoing)}
+.act{display:flex;gap:6px;margin-top:2px;min-width:0}
+.act button,.act a{flex:1 1 0;min-width:0;text-align:center;padding:7px 4px;border:1px solid var(--border);border-radius:8px;font-size:13px;text-decoration:none;background:var(--card);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.act .star{flex:none;width:38px}
+.act .star.on{background:var(--accent);color:#fff;border-color:var(--accent)}
+details{border-top:1px solid var(--border);padding-top:8px;margin-top:2px}
+summary{font-size:13px;color:var(--muted);cursor:pointer;list-style:none;display:flex;align-items:center;gap:6px}
+summary::-webkit-details-marker{display:none}
+summary::before{content:"+";display:inline-block;width:12px;color:var(--faint)}
+details[open] summary::before{content:"−"}
+.dt-body{font-size:13.5px;line-height:1.7;padding-top:8px;display:flex;flex-direction:column;gap:8px}
+.dt-body .k{color:var(--faint);font-size:12px;margin-bottom:2px}
+.dt-body .why{color:var(--fg)}
+.dt-body .src{color:var(--muted);font-size:12.5px}
+.dt-body a{color:var(--later);word-break:break-all}
+.stale{font-size:11.5px;color:var(--ongoing);background:var(--ongoing-bg);padding:2px 7px;border-radius:5px;align-self:flex-start}
+
+.empty{text-align:center;padding:56px 20px;color:var(--muted);font-size:14px}
+.legend{margin:28px 0 12px;padding:14px;background:var(--card);border:1px solid var(--border);border-radius:var(--r);font-size:12.5px;color:var(--muted);line-height:1.8}
+.legend .row{display:flex;align-items:center;gap:7px}
+.legend .dot{width:7px;height:7px;border-radius:50%;flex:none}
+footer{padding:20px 0 40px;font-size:12px;color:var(--faint);line-height:1.8}
+
+/* 清单面板 */
+.sheet{position:fixed;inset:0;z-index:50;display:none}
+.sheet.on{display:block}
+.sheet .mask{position:absolute;inset:0;background:rgba(0,0,0,.35)}
+.sheet .panel{position:absolute;left:0;right:0;bottom:0;max-height:82vh;background:var(--card);border-radius:16px 16px 0 0;display:flex;flex-direction:column}
+@media(min-width:760px){.sheet .panel{left:auto;right:24px;bottom:24px;width:400px;max-height:76vh;border-radius:14px}}
+.panel .ph{display:flex;align-items:center;gap:10px;padding:14px 16px;border-bottom:1px solid var(--border)}
+.panel .ph h3{margin:0;font-size:15px;font-weight:600;flex:1}
+.panel .ph button{font-size:20px;color:var(--faint);width:28px;height:28px}
+.panel .pb{overflow-y:auto;padding:12px 16px;flex:1}
+.panel .pf{padding:12px 16px;border-top:1px solid var(--border);display:flex;gap:8px}
+.panel .pf button{flex:1;padding:9px;border:1px solid var(--border);border-radius:8px;font-size:13px}
+.panel .pf .primary{background:var(--accent);color:#fff;border-color:var(--accent)}
+.panel .pf2{border-top:0;padding-top:0}
+.codebox{display:none;padding:12px 16px;border-top:1px solid var(--border)}
+.codebox.on{display:block}
+.codebox p{margin:0 0 8px;font-size:12px;color:var(--muted);line-height:1.6}
+.codebox textarea{display:block;width:100%;box-sizing:border-box;border:1px solid var(--border);border-radius:8px;padding:8px;font-size:12px;line-height:1.5;font-family:ui-monospace,Menlo,Consolas,monospace;resize:vertical;background:var(--bg);color:var(--fg)}
+.codeact{display:flex;gap:8px;margin-top:8px}
+.codeact button{flex:1;padding:8px;border:1px solid var(--border);border-radius:8px;font-size:13px;background:var(--card);color:var(--fg)}
+.codeact .primary{background:var(--accent);color:#fff;border-color:var(--accent)}
+.fitem{padding:10px 0;border-bottom:1px solid var(--border);font-size:13px}
+.fitem:last-child{border:0}
+.fitem b{font-weight:600;display:block;margin-bottom:2px}
+.fitem span{color:var(--muted)}
+
+.toast{position:fixed;left:50%;bottom:28px;transform:translateX(-50%);background:var(--accent);color:#fff;padding:9px 16px;border-radius:999px;font-size:13px;z-index:60;opacity:0;pointer-events:none;transition:opacity .2s}
+.toast.on{opacity:1}
+/* 回到顶部 */
+.to-top{position:fixed;right:16px;bottom:calc(16px + env(safe-area-inset-bottom));z-index:40;width:44px;height:44px;border:1px solid var(--border);border-radius:50%;background:var(--card);color:var(--fg);display:flex;align-items:center;justify-content:center;box-shadow:0 2px 10px rgba(0,0,0,.1);opacity:0;transform:translateY(8px);pointer-events:none;transition:opacity .18s,transform .18s,background .12s}
+.to-top.on{opacity:1;transform:none;pointer-events:auto}
+.to-top:hover{background:var(--accent);color:#fff;border-color:var(--accent)}
+.to-top:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.to-top svg{width:20px;height:20px;display:block}
+@media(min-width:760px){.to-top{right:24px;bottom:24px}}
+@media(max-width:560px){
+  .hd h1{font-size:15px}
+  .upd{display:none}
+  .grid{grid-template-columns:1fr}
+  .frow .lab{width:38px}
+}
+</style>
+</head>
+<body>
+
+<header>
+  <div class="wrap hd">
+    <h1>粤港澳大湾区活动地图</h1>
+    <span class="sp"></span>
+    <span class="upd" id="upd"></span>
+    <button class="fav-btn" id="favBtn"><span>我的清单</span><b id="favN">0</b></button>
+  </div>
+</header>
+
+<div class="highlight"><div class="wrap"><p id="hl"></p></div></div>
+
+<div class="controls">
+  <div class="wrap">
+    <div class="search" id="searchBox">
+      <input id="q" type="search" placeholder="搜活动名、城市、场馆、主题，例如：圣诞 / AI / 珠海" autocomplete="off">
+      <button class="clr" id="clr" aria-label="清空">×</button>
+    </div>
+    <div class="frow"><span class="lab">性质</span><div class="chips" id="fNat"></div></div>
+    <div class="frow"><span class="lab">地区</span><div class="chips" id="fReg"></div></div>
+    <div class="frow"><span class="lab">主题</span><div class="chips" id="fTh"></div></div>
+    <div class="frow"><span class="lab">月份</span><div class="chips" id="fMon"></div></div>
+    <div class="toggles">
+      <button class="tg" data-t="free">免费</button>
+      <button class="tg" data-t="wknd">周末</button>
+      <button class="tg" data-t="hi">高匹配</button>
+      <button class="tg" data-t="closed">含已截止</button>
+      <span class="sort">排序
+        <button data-s="time" class="on">时间</button>
+        <button data-s="match">匹配度</button>
+      </span>
+    </div>
+  </div>
+</div>
+
+<main class="wrap">
+  <div class="result" id="result"></div>
+  <div id="list"></div>
+  <div class="legend">
+    <div class="row"><span class="dot" style="background:var(--urgent)"></span>红：报名 3 天内截止，优先处理</div>
+    <div class="row"><span class="dot" style="background:var(--soon)"></span>绿：7 天内开始，现在报名正合适</div>
+    <div class="row"><span class="dot" style="background:var(--ongoing)"></span>琥珀：正在举办，注意剩余天数</div>
+    <div class="row"><span class="dot" style="background:var(--later)"></span>蓝：时间充裕，可以先收藏</div>
+    <div style="margin-top:8px;padding-top:8px;border-top:1px solid var(--border)">
+      颜色只表示<strong>时间紧迫度</strong>，不代表活动好坏。活动结束后自动从列表消失，无需手动删除。
+    </div>
+  </div>
+</main>
+
+<footer>
+  <div class="wrap">
+    <div>数据每日更新一次。所有活动均来自公开检索，来源链接可在卡片详情中查看；报名前请以主办方最新公告为准。</div>
+    <div style="margin-top:6px">本站为信息聚合，不主办活动、不代收款。</div>
+  </div>
+</footer>
+
+<div class="sheet" id="sheet">
+  <div class="mask" data-close></div>
+  <div class="panel">
+    <div class="ph"><h3>我的清单</h3><button data-close aria-label="关闭">×</button></div>
+    <div class="pb" id="favList"></div>
+    <div class="codebox" id="codeBox" data-mode="">
+      <p id="codeTip"></p>
+      <textarea id="codeTxt" rows="3" spellcheck="false"></textarea>
+      <div class="codeact">
+        <button id="codeGo" class="primary"></button>
+        <button id="codeClose">收起</button>
+      </div>
+    </div>
+    <div class="pf">
+      <button id="expIcs" class="primary">导出日历 .ics</button>
+      <button id="expTxt">复制全部</button>
+      <button id="clrFav">清空</button>
+    </div>
+    <div class="pf pf2">
+      <button id="genCode">生成清单码</button>
+      <button id="impCode">导入清单码</button>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<button class="to-top" id="toTop" type="button" aria-label="回到顶部" title="回到顶部">
+  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 19V5M5 12l7-7 7 7"/></svg>
+</button>
+
+<script src="events.js"></script>
+<script>
+(function(){
+"use strict";
+var E = window.EVENTS || [], META = window.EVENTS_META || {};
+var D = 86400000;
+var TODAY = new Date(); TODAY.setHours(0,0,0,0);
+var WK = ['周日','周一','周二','周三','周四','周五','周六'];
+var NATURES = ['讲座分享','社交聚会','展览演出','运动户外','市集体验','培训课程','峰会路演'];
+var REGIONS = ['珠澳','深莞','广佛','中国香港','其他'];
+
+function pd(s){ if(!s) return null; var p=s.split('-'); return new Date(+p[0],+p[1]-1,+p[2]); }
+function diff(a,b){ return Math.round((b-a)/D); }
+function esc(s){ return String(s==null?'':s).replace(/[&<>"]/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c];}); }
+function md(s){ var d=pd(s); return (d.getMonth()+1)+'/'+d.getDate(); }
+function wd(s){ return WK[pd(s).getDay()]; }
+function iso(d){ return d.getFullYear()+'-'+('0'+(d.getMonth()+1)).slice(-2)+'-'+('0'+d.getDate()).slice(-2); }
+
+/* ---------- 状态与分组 ---------- */
+function statusOf(e){
+  var end = pd(e.end);
+  if (end < TODAY) return {k:'expired'};
+  if (e.closed) return {k:'closed', label:'已截止 · '+e.closed};
+  var s = pd(e.start);
+  if (e.deadline){
+    var left = diff(TODAY, pd(e.deadline));
+    if (left >= 0 && left <= 3){
+      return {k:'urgent', label: left===0 ? '报名今天截止' : '报名还剩 '+left+' 天截止'};
+    }
+  }
+  if (!s || s <= TODAY){
+    var rem = diff(TODAY, end);
+    var o = {k:'ongoing', label: rem===0 ? '正在办 · 今天最后一天' : '正在办 · 还剩 '+rem+' 天'};
+    if (s){ var tot = diff(s,end); if (tot>0) o.pct = Math.min(100, Math.round(diff(s,TODAY)/tot*100)); }
+    return o;
+  }
+  var d = diff(TODAY, s);
+  if (d <= 7) return {k:'soon', label:'还有 '+d+' 天 · '+wd(e.start)};
+  return {k:'later', label:'还有 '+d+' 天'};
+}
+function endOfWeek(d){ var x=new Date(d); var dow=x.getDay()||7; x.setDate(x.getDate()+(7-dow)); return x; }
+function groupOf(e){
+  var s = pd(e.start);
+  if (!s || s <= TODAY) return 0;
+  if (s <= endOfWeek(TODAY)) return 1;
+  if (s <= endOfWeek(new Date(TODAY.getTime()+7*D))) return 2;
+  return 3;
+}
+var GROUPS = ['正在进行','本周','下周','更远'];
+function monthOf(e){
+  var s = pd(e.start) || pd(e.end);
+  var y = s.getFullYear(), m = s.getMonth()+1;
+  return { key: y+'-'+('0'+m).slice(-2), label: (y===TODAY.getFullYear()? m+'月' : String(y).slice(2)+'年'+m+'月') };
+}
+function isWeekend(e){
+  if (/周六|周日|周末|逢周六|逢周/.test(e.dateText)) return true;
+  var s = pd(e.start);
+  if (s && (s.getDay()===0||s.getDay()===6)) return true;
+  return false;
+}
+
+/* ---------- 筛选状态 ---------- */
+var F = { q:'', nat:[], reg:[], th:[], mon:[], free:false, wknd:false, hi:false, closed:false, sort:'time' };
+function match(e, skip){
+  var st = statusOf(e);
+  if (st.k === 'expired') return false;
+  if (st.k === 'closed' && !F.closed) return false;
+  if (F.q){
+    var hay = (e.name+' '+e.city+' '+e.venue+' '+e.intro+' '+e.tags.join(' ')+' '+e.themes.join(' ')+' '+e.nature).toLowerCase();
+    if (hay.indexOf(F.q.toLowerCase()) < 0) return false;
+  }
+  if (skip!=='nat' && F.nat.length && F.nat.indexOf(e.nature)<0) return false;
+  if (skip!=='reg' && F.reg.length && F.reg.indexOf(e.region)<0) return false;
+  if (skip!=='th' && F.th.length && !e.themes.some(function(t){return F.th.indexOf(t)>=0;})) return false;
+  if (skip!=='mon' && F.mon.length && F.mon.indexOf(monthOf(e).key)<0) return false;
+  if (skip!=='free' && F.free && !e.free) return false;
+  if (skip!=='wknd' && F.wknd && !isWeekend(e)) return false;
+  if (skip!=='hi' && F.hi && e.match!=='高') return false;
+  return true;
+}
+function visible(){ return E.filter(function(e){ return match(e); }); }
+
+/* ---------- 渲染筛选器 ---------- */
+function chipHtml(dim, val, label, n){
+  var on = F[dim].indexOf(val) >= 0;
+  return '<button class="chip'+(on?' on':'')+'" data-dim="'+dim+'" data-v="'+esc(val)+'"'+(n===0&&!on?' disabled':'')+'>'+esc(label)+'<span class="n">'+n+'</span></button>';
+}
+function renderFilters(){
+  var base = E.filter(function(e){ return match(e,'nat'); });
+  document.getElementById('fNat').innerHTML = NATURES.map(function(v){
+    return chipHtml('nat', v, v, base.filter(function(e){return e.nature===v;}).length);
+  }).join('');
+  base = E.filter(function(e){ return match(e,'reg'); });
+  document.getElementById('fReg').innerHTML = REGIONS.map(function(v){
+    return chipHtml('reg', v, v, base.filter(function(e){return e.region===v;}).length);
+  }).join('');
+  base = E.filter(function(e){ return match(e,'th'); });
+  var ths = {};
+  E.forEach(function(e){ e.themes.forEach(function(t){ ths[t]=(ths[t]||0)+1; }); });
+  var thKeys = Object.keys(ths).sort(function(a,b){ return ths[b]-ths[a]; });
+  document.getElementById('fTh').innerHTML = thKeys.length ? thKeys.map(function(v){
+    return chipHtml('th', v, v, base.filter(function(e){return e.themes.indexOf(v)>=0;}).length);
+  }).join('') : '<span class="chip" style="border:0;background:none;color:var(--faint)">暂无节庆主题活动</span>';
+  base = E.filter(function(e){ return match(e,'mon'); });
+  var ms = {};
+  E.forEach(function(e){ var m=monthOf(e); ms[m.key]=m.label; });
+  document.getElementById('fMon').innerHTML = Object.keys(ms).sort().map(function(k){
+    return chipHtml('mon', k, ms[k], base.filter(function(e){return monthOf(e).key===k;}).length);
+  }).join('');
+  document.querySelectorAll('.tg').forEach(function(b){ b.classList.toggle('on', !!F[b.dataset.t]); });
+  document.querySelectorAll('.sort button').forEach(function(b){ b.classList.toggle('on', F.sort===b.dataset.s); });
+  document.getElementById('searchBox').classList.toggle('has', !!F.q);
+}
+
+/* ---------- 渲染列表 ---------- */
+var ORDER = {urgent:0, soon:1, ongoing:2, later:3, closed:4};
+var MATCH_RANK = {'高':0,'中':1,'低':2};
+function cardHtml(e){
+  var st = statusOf(e);
+  var price = e.free ? '<span class="tag th">免费</span>' : '';
+  var tags = price
+    + e.themes.map(function(t){ return '<span class="tag th">'+esc(t)+'</span>'; }).join('')
+    + (e.match==='高' ? '<span class="tag hi">高匹配</span>' : '')
+    + e.tags.map(function(t){ return '<span class="tag">'+esc(t)+'</span>'; }).join('');
+  var stale = diff(pd(e.lastChecked), TODAY) > 7;
+  return '<article class="card s-'+st.k+'" data-id="'+e.id+'">'
+    + '<div class="st"><span class="dot"></span><span>'+esc(st.label)+'</span><span class="nat">'+esc(e.nature)+'</span></div>'
+    + '<h3>'+esc(e.name)+'</h3>'
+    + '<div class="meta"><span class="city">'+esc(e.city)+'</span><span class="dt">'+esc(e.dateText)+'</span><br>'
+    + esc(e.venue)+'</div>'
+    + (e.deadline ? '<div class="dl">报名截止 '+md(e.deadline)+'（'+wd(e.deadline)+'）</div>' : '')
+    + (st.pct!=null ? '<div class="prog"><i style="width:'+st.pct+'%"></i></div>' : '')
+    + '<div class="tags">'+tags+'</div>'
+    + '<div class="act">'
+      + '<button class="star'+(FAV.indexOf(e.id)>=0?' on':'')+'" data-star="'+e.id+'" aria-label="收藏">★</button>'
+      + '<button data-copy="'+e.id+'">复制</button>'
+      + '<a href="'+esc(e.url)+'" target="_blank" rel="noopener">来源链接 ↗</a>'
+    + '</div>'
+    + '<details><summary>详情与推荐理由</summary><div class="dt-body">'
+      + '<div><div class="k">简介</div>'+esc(e.intro)+'</div>'
+      + '<div><div class="k">推荐理由</div><span class="why">'+esc(e.why)+'</span></div>'
+      + '<div><div class="k">匹配度 '+esc(e.match)+'</div>'+esc(e.matchNote)+'</div>'
+      + '<div><div class="k">费用与报名</div>'+esc(e.price)+'</div>'
+      + '<div><div class="k">来源</div><span class="src">'+esc(e.src)+'</span><br><a href="'+esc(e.url)+'" target="_blank" rel="noopener">'+esc(e.url)+'</a></div>'
+      + '<div class="src">最后核实：'+esc(e.lastChecked)+'</div>'
+      + (stale ? '<div class="stale">信息超过 7 天未核实，可能已变动</div>' : '')
+    + '</div></details>'
+  + '</article>';
+}
+function render(){
+  var list = visible();
+  var res = document.getElementById('result');
+  var total = E.filter(function(e){ return statusOf(e).k!=='expired'; }).length;
+  var hidden = E.length - total;
+  res.innerHTML = '显示 <strong>'+list.length+'</strong> 条 / 共 '+total+' 条有效活动'
+    + (hidden>0 ? '（另有 '+hidden+' 条已结束，自动隐藏）' : '')
+    + (hasFilter() ? ' <button id="reset">清除全部筛选</button>' : '');
+  if (!list.length){
+    document.getElementById('list').innerHTML = '<div class="empty">没有符合条件的活动<br>试试放宽筛选条件</div>';
+    return;
+  }
+  var html = '';
+  if (F.sort === 'match'){
+    list.sort(function(a,b){ return MATCH_RANK[a.match]-MATCH_RANK[b.match] || (pd(a.start||a.end)-pd(b.start||b.end)); });
+    html = '<div class="grid">'+list.map(cardHtml).join('')+'</div>';
+  } else {
+    var g = [[],[],[],[]];
+    list.forEach(function(e){ g[groupOf(e)].push(e); });
+    g.forEach(function(arr, i){
+      if (!arr.length) return;
+      arr.sort(function(a,b){
+        var d = ORDER[statusOf(a).k]-ORDER[statusOf(b).k];
+        if (d) return d;
+        var ka = i===0 ? pd(a.end) : pd(a.start);
+        var kb = i===0 ? pd(b.end) : pd(b.start);
+        return ka-kb;
+      });
+      html += '<div class="group"><h2>'+GROUPS[i]+'</h2><span>'+arr.length+' 场</span></div>'
+        + '<div class="grid">'+arr.map(cardHtml).join('')+'</div>';
+    });
+  }
+  document.getElementById('list').innerHTML = html;
+}
+function hasFilter(){ return F.q||F.nat.length||F.reg.length||F.th.length||F.mon.length||F.free||F.wknd||F.hi||F.closed; }
+function renderAll(){ renderFilters(); render(); syncUrl(); }
+
+/* ---------- URL 状态 ---------- */
+function syncUrl(){
+  var p = [];
+  if (F.q) p.push('q='+encodeURIComponent(F.q));
+  ['nat','reg','th','mon'].forEach(function(d){ if (F[d].length) p.push(d+'='+encodeURIComponent(F[d].join('|'))); });
+  ['free','wknd','hi','closed'].forEach(function(t){ if (F[t]) p.push(t+'=1'); });
+  if (F.sort!=='time') p.push('sort='+F.sort);
+  var h = p.length ? '#'+p.join('&') : '';
+  if (location.hash !== h) history.replaceState(null,'',h||location.pathname+location.search);
+}
+function loadUrl(){
+  var h = location.hash.replace(/^#/,'');
+  if (!h) return;
+  h.split('&').forEach(function(kv){
+    var i = kv.indexOf('='); if (i<0) return;
+    var k = kv.slice(0,i), v = decodeURIComponent(kv.slice(i+1));
+    if (k==='q') F.q=v;
+    else if (['nat','reg','th','mon'].indexOf(k)>=0) F[k]=v.split('|');
+    else if (['free','wknd','hi','closed'].indexOf(k)>=0) F[k]=true;
+    else if (k==='sort') F.sort=v;
+  });
+  document.getElementById('q').value = F.q;
+}
+
+/* ---------- 收藏清单 ---------- */
+var FAV = [];
+try { FAV = JSON.parse(localStorage.getItem('gba_favs')||'[]'); } catch(err){ FAV = []; }
+function saveFav(){ try{ localStorage.setItem('gba_favs', JSON.stringify(FAV)); }catch(err){} }
+function byId(id){ for (var i=0;i<E.length;i++) if (E[i].id===id) return E[i]; return null; }
+function toast(msg){ var t=document.getElementById('toast'); t.textContent=msg; t.classList.add('on'); clearTimeout(toast._t); toast._t=setTimeout(function(){t.classList.remove('on');},1600); }
+function shareText(e){
+  return e.name+'\n时间：'+e.dateText+'\n地点：'+e.city+' · '+e.venue
+    +'\n费用：'+e.price+'\n链接：'+e.url;
+}
+function copyText(txt){
+  if (navigator.clipboard && navigator.clipboard.writeText) return navigator.clipboard.writeText(txt);
+  return new Promise(function(res){
+    var ta=document.createElement('textarea'); ta.value=txt; ta.style.position='fixed'; ta.style.opacity='0';
+    document.body.appendChild(ta); ta.select();
+    try{ document.execCommand('copy'); }catch(err){}
+    document.body.removeChild(ta); res();
+  });
+}
+function renderFav(){
+  document.getElementById('favN').textContent = FAV.length;
+  document.getElementById('favBtn').classList.toggle('on', FAV.length>0);
+  var box = document.getElementById('favList');
+  var items = FAV.map(byId).filter(Boolean).filter(function(e){ return statusOf(e).k!=='expired'; });
+  if (!items.length){
+    box.innerHTML = '<div class="empty" style="padding:32px 10px">清单是空的<br>点卡片左下角的 ★ 加入</div>';
+    return;
+  }
+  box.innerHTML = items.map(function(e){
+    var st = statusOf(e);
+    return '<div class="fitem"><b>'+esc(e.name)+'</b><span>'+esc(e.dateText)+'<br>'+esc(e.city)+' · '+esc(e.venue)+'<br>'+esc(st.label)+'</span></div>';
+  }).join('');
+}
+function exportIcs(){
+  var items = FAV.map(byId).filter(Boolean).filter(function(e){ return statusOf(e).k!=='expired'; });
+  if (!items.length){ toast('清单是空的'); return; }
+  var lines = ['BEGIN:VCALENDAR','VERSION:2.0','PRODID:-//GBA Events//CN','CALSCALE:GREGORIAN'];
+  items.forEach(function(e){
+    var s = pd(e.start) || pd(e.end);
+    var endD = new Date(pd(e.end).getTime()+D);
+    lines.push('BEGIN:VEVENT',
+      'UID:'+e.id+'@gba-events',
+      'DTSTAMP:'+iso(TODAY).replace(/-/g,'')+'T000000Z',
+      'DTSTART;VALUE=DATE:'+iso(s).replace(/-/g,''),
+      'DTEND;VALUE=DATE:'+iso(endD).replace(/-/g,''),
+      'SUMMARY:'+e.name.replace(/[,;]/g,' '),
+      'LOCATION:'+(e.city+' '+e.venue).replace(/[,;]/g,' '),
+      'DESCRIPTION:'+(e.dateText+' | '+e.price+' | '+e.url).replace(/\n/g,' '),
+      'END:VEVENT');
+  });
+  lines.push('END:VCALENDAR');
+  var blob = new Blob([lines.join('\r\n')], {type:'text/calendar;charset=utf-8'});
+  var a = document.createElement('a');
+  a.href = URL.createObjectURL(blob); a.download = '大湾区活动清单.ics';
+  document.body.appendChild(a); a.click(); document.body.removeChild(a);
+  toast('已导出 '+items.length+' 场');
+}
+
+/* ---------- 清单码：换设备迁移用（云服务未开通时的本地方案） ---------- */
+var CODE_PREFIX = 'GBA1.';
+function b64enc(s){ return btoa(unescape(encodeURIComponent(s))); }
+function b64dec(s){ return decodeURIComponent(escape(atob(s))); }
+function openCode(mode, code, n){
+  var box = document.getElementById('codeBox'), ta = document.getElementById('codeTxt');
+  document.getElementById('codeTip').textContent = mode === 'export'
+    ? '复制这段清单码，在另一台设备上打开本站 → 我的清单 → 导入清单码，就能把这 '+n+' 场带过去。清单码只存在本机，不会上传。'
+    : '把另一台设备生成的清单码粘贴到下面，点导入。只做合并，不会删掉你现有的收藏。';
+  ta.value = code || '';
+  ta.readOnly = mode === 'export';
+  ta.placeholder = mode === 'import' ? '在此粘贴 GBA1. 开头的清单码' : '';
+  document.getElementById('codeGo').textContent = mode === 'export' ? '复制清单码' : '导入';
+  box.dataset.mode = mode;
+  box.classList.add('on');
+  ta.focus();
+}
+function genCode(){
+  var items = FAV.map(byId).filter(Boolean).filter(function(e){ return statusOf(e).k!=='expired'; });
+  if (!items.length){ toast('清单是空的'); return; }
+  var payload = items.map(function(e){ return { i:e.id, n:e.name, d:e.dateText }; });
+  openCode('export', CODE_PREFIX + b64enc(JSON.stringify(payload)), items.length);
+}
+function runCode(){
+  var box = document.getElementById('codeBox'), ta = document.getElementById('codeTxt');
+  if (box.dataset.mode === 'export'){
+    copyText(ta.value).then(function(){ toast('清单码已复制'); });
+    return;
+  }
+  var raw = ta.value.trim();
+  if (!raw){ toast('请先粘贴清单码'); return; }
+  if (raw.indexOf(CODE_PREFIX) !== 0){ toast('清单码格式不对，应以 GBA1. 开头'); return; }
+  var arr;
+  try { arr = JSON.parse(b64dec(raw.slice(CODE_PREFIX.length))); }
+  catch(err){ toast('清单码无法识别'); return; }
+  if (!Array.isArray(arr)){ toast('清单码无法识别'); return; }
+  var add = 0, dup = 0, miss = 0;
+  arr.forEach(function(x){
+    if (!x || !x.i) return;
+    var e = byId(x.i);
+    if (!e || statusOf(e).k === 'expired'){ miss++; return; }
+    if (FAV.indexOf(x.i) >= 0){ dup++; return; }
+    FAV.push(x.i); add++;
+  });
+  saveFav(); renderFav(); render();
+  box.classList.remove('on');
+  toast('已导入 '+add+' 场'+(dup?'，'+dup+' 场已在清单里':'')+(miss?'，'+miss+' 场已不在活动库':''));
+}
+
+/* ---------- 回到顶部 ---------- */
+var toTopBtn = document.getElementById('toTop');
+function syncToTop(){
+  var sheetOpen = document.getElementById('sheet').classList.contains('on');
+  toTopBtn.classList.toggle('on', window.scrollY > 500 && !sheetOpen);
+}
+window.addEventListener('scroll', syncToTop, {passive:true});
+toTopBtn.addEventListener('click', function(){
+  window.scrollTo({top:0, behavior:'smooth'});
+});
+syncToTop();
+
+/* ---------- 事件绑定 ---------- */
+document.getElementById('q').addEventListener('input', function(){
+  F.q = this.value.trim(); renderAll();
+});
+document.getElementById('clr').addEventListener('click', function(){
+  F.q=''; document.getElementById('q').value=''; renderAll();
+});
+document.querySelector('.controls').addEventListener('click', function(ev){
+  var c = ev.target.closest('.chip');
+  if (c && !c.disabled){
+    var d = c.dataset.dim, v = c.dataset.v, i = F[d].indexOf(v);
+    if (i>=0) F[d].splice(i,1); else F[d].push(v);
+    renderAll(); return;
+  }
+  var t = ev.target.closest('.tg');
+  if (t){ F[t.dataset.t] = !F[t.dataset.t]; renderAll(); return; }
+  var s = ev.target.closest('.sort button');
+  if (s){ F.sort = s.dataset.s; renderAll(); }
+});
+document.getElementById('list').addEventListener('click', function(ev){
+  var star = ev.target.closest('[data-star]');
+  if (star){
+    var id = star.dataset.star, i = FAV.indexOf(id);
+    if (i>=0){ FAV.splice(i,1); toast('已移出清单'); } else { FAV.push(id); toast('已加入清单'); }
+    saveFav(); renderFav();
+    star.classList.toggle('on', FAV.indexOf(id)>=0);
+    return;
+  }
+  var cp = ev.target.closest('[data-copy]');
+  if (cp){
+    var e = byId(cp.dataset.copy);
+    if (e) copyText(shareText(e)).then(function(){ toast('已复制，可直接粘贴发送'); });
+  }
+});
+document.getElementById('result').addEventListener('click', function(ev){
+  if (ev.target.id === 'reset'){
+    F = { q:'', nat:[], reg:[], th:[], mon:[], free:false, wknd:false, hi:false, closed:false, sort:F.sort };
+    document.getElementById('q').value='';
+    renderAll();
+  }
+});
+document.getElementById('favBtn').addEventListener('click', function(){ renderFav(); document.getElementById('sheet').classList.add('on'); syncToTop(); });
+document.getElementById('sheet').addEventListener('click', function(ev){
+  if (ev.target.hasAttribute('data-close')){ document.getElementById('sheet').classList.remove('on'); syncToTop(); }
+});
+document.getElementById('expIcs').addEventListener('click', exportIcs);
+document.getElementById('genCode').addEventListener('click', genCode);
+document.getElementById('impCode').addEventListener('click', function(){ openCode('import',''); });
+document.getElementById('codeGo').addEventListener('click', runCode);
+document.getElementById('codeClose').addEventListener('click', function(){
+  document.getElementById('codeBox').classList.remove('on');
+});
+document.getElementById('expTxt').addEventListener('click', function(){
+  var items = FAV.map(byId).filter(Boolean).filter(function(e){ return statusOf(e).k!=='expired'; });
+  if (!items.length){ toast('清单是空的'); return; }
+  copyText(items.map(shareText).join('\n\n')).then(function(){ toast('已复制 '+items.length+' 场'); });
+});
+document.getElementById('clrFav').addEventListener('click', function(){
+  if (!FAV.length) return;
+  FAV = []; saveFav(); renderFav(); render(); toast('清单已清空');
+});
+window.addEventListener('hashchange', function(){ loadUrl(); renderAll(); });
+
+/* ---------- 启动 ---------- */
+document.getElementById('upd').textContent = META.updated ? '更新于 '+META.updated : '';
+document.getElementById('hl').textContent = META.highlight || '';
+loadUrl();
+renderAll();
+renderFav();
+})();
+</script>
+</body>
+</html>
