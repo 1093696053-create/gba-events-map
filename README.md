@@ -8,15 +8,19 @@
 - `events.js` — 活动数据（`window.EVENTS_META` 与 `window.EVENTS`）
 - `README.md` — 本说明
 
-## 本地运行
+## 本地打开
 
-直接用浏览器打开 `index.html` 即可；或在本目录启动任意静态服务器，例如：
+这是一个纯静态页面，最简单的方式是**直接双击 `index.html`**，用浏览器打开即可，无需安装任何东西。
+
+如果浏览器对本地文件有限制，可以在本目录启动一个简单的静态服务器：
 
 ```bash
 python -m http.server 8000
 ```
 
-然后访问 http://localhost:8000 。
+然后在浏览器地址栏手动输入 `http://localhost:8000` 回车访问。
+
+注意：`localhost` 指的是你自己电脑，这个地址不能直接点击打开，必须先在本机运行上面的命令才会生效。日常使用直接双击 `index.html` 就够了。
 
 ## 数据说明
 
